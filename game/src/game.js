@@ -316,7 +316,7 @@ function drawHud(t) {
     1244, 66, 16, state.combo > 1 ? '#ffb454' : '#a8b2d1', 'right');
   // Campaign progress in words: which postcard, and stars banked so far.
   const banked = Object.values(state.save.stars).reduce((a, b) => a + b, 0);
-  text(`postcard ${level.n} of ${LEVELS.length} · ★ ${banked} of ${LEVELS.length * 3} banked`,
+  text(`postcard ${level.n}/${LEVELS.length} · ★ ${banked}/${LEVELS.length * 3}`,
     36, 124, 15, '#7e8ab0');
 
   // The lamp-oil timer bar.
@@ -452,14 +452,14 @@ function drawClear(t) {
   drawPlayBackdrop(t);
   const level = currentLevel();
   const world = worldOf(level);
-  roundRect(ctx, 340, 170, 600, 440, 24);
+  roundRect(ctx, 340, 150, 600, 482, 24);
   ctx.fillStyle = 'rgba(23,29,51,0.96)';
   ctx.fill();
   ctx.strokeStyle = world.accent;
   ctx.lineWidth = 3;
   ctx.stroke();
-  text('Every lie found.', W / 2, 238, 46, '#ffb454', 'center', '800');
-  text(levelTitle(level), W / 2, 288, 22, '#f4ead5', 'center');
+  text('Every lie found.', W / 2, 218, 46, '#ffb454', 'center', '800');
+  text(levelTitle(level), W / 2, 268, 22, '#f4ead5', 'center');
   const stars = state.lastStars || 1;
   text(`${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, W / 2, 344, 58, world.accent, 'center');
   const lines = [
@@ -469,13 +469,28 @@ function drawClear(t) {
       : stars === 2 ? 'Sharp eyes. One clean run earns the third star.'
         : 'Cleared. The twin confesses to all of it.',
   ];
-  lines.forEach((line, i) => text(line, W / 2, 404 + i * 36, 20, i === 2 ? '#a8b2d1' : '#f4ead5', 'center'));
+  lines.forEach((line, i) => text(line, W / 2, 396 + i * 34, 20, i === 2 ? '#a8b2d1' : '#f4ead5', 'center'));
+  // The lie journal: every kind of lie this card told, named in a row —
+  // a collector's record across the sixteen postcards.
+  const kinds = [...new Set(state.scene.diffs.map((d) => d.kind))];
+  text('lie journal — this card told:', W / 2, 508, 15, '#7e8ab0', 'center');
+  const chipW = Math.min(118, 560 / kinds.length);
+  kinds.forEach((kind, i) => {
+    const x = W / 2 + (i - (kinds.length - 1) / 2) * chipW;
+    roundRect(ctx, x - chipW / 2 + 4, 522, chipW - 8, 30, 15);
+    ctx.fillStyle = 'rgba(255,180,84,0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,180,84,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    text(DIFF_KINDS.find((d) => d.id === kind).label, x, 538, 14, '#ffd9a0', 'center', '700');
+  });
   const hasNext = state.levelIndex + 1 < LEVELS.length;
   if (hasNext) {
-    button(440, 522, 190, 54, 'Next postcard', () => startRound(state.levelIndex + 1, state.mode),
+    button(440, 568, 190, 46, 'Next postcard', () => startRound(state.levelIndex + 1, state.mode),
       { fill: '#8a4b2a', size: 20 });
   }
-  button(hasNext ? 656 : 545, 522, 190, 54, 'Gallery', () => { state.screen = 'title'; }, { size: 20 });
+  button(hasNext ? 656 : 545, 568, 190, 46, 'Gallery', () => { state.screen = 'title'; }, { size: 20 });
 }
 
 function drawOver(t) {
@@ -551,6 +566,21 @@ function canvasPoint(event) {
   return { x: (src.clientX - rect.left) * scaleX, y: (src.clientY - rect.top) * scaleY };
 }
 
+// The brass magnifier follows the mouse over either postcard and mirrors
+// onto the twin, so your eyes can compare the same spot on both cards.
+canvas.addEventListener('pointermove', (event) => {
+  if (state.screen !== 'play') return;
+  const p = canvasPoint(event);
+  for (const origin of [LEFT, RIGHT]) {
+    if (p.x >= origin.x && p.x <= origin.x + PANEL_W && p.y >= origin.y && p.y <= origin.y + PANEL_H) {
+      state.cursor.x = p.x - origin.x;
+      state.cursor.y = p.y - origin.y;
+      state.cursor.shown = true;
+      return;
+    }
+  }
+});
+
 canvas.addEventListener('pointerdown', (event) => {
   const p = canvasPoint(event);
   audio.wake();
@@ -610,6 +640,8 @@ function applyShotParam() {
     state.scene.diffs.slice(0, 3).forEach((d) => { d.found = true; });
     const last = state.scene.diffs[2];
     const kind = DIFF_KINDS.find((d) => d.id === last.kind);
+    const next = state.scene.diffs[3];
+    state.cursor = { x: next.x, y: next.y, shown: true };
     say(`Found: the ${last.propKind} ${kind.label}. ${kind.tell}`, 60000);
   } else if (shot === 'hard') {
     startRound(11, 'campaign');
