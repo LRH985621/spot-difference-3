@@ -121,8 +121,8 @@ export const WORLDS = [
 // Sixteen levels: two visits to every world. The second visit is meaner —
 // more lies, a shorter lamp, and smaller props to hide them in.
 export const LEVELS = WORLDS.flatMap((world, wi) => [
-  { world: wi, visit: 1, diffs: 5 + Math.floor(wi / 2), seconds: 150 - wi * 4, propScale: 1.0, props: 22 + wi },
-  { world: wi, visit: 2, diffs: 8 + Math.floor(wi / 2), seconds: 125 - wi * 4, propScale: 0.9, props: 26 + wi },
+  { world: wi, visit: 1, diffs: 5 + Math.floor(wi / 2), seconds: 150 - wi * 4, propScale: 1.02, props: 27 + wi },
+  { world: wi, visit: 2, diffs: 8 + Math.floor(wi / 2), seconds: 125 - wi * 4, propScale: 0.92, props: 31 + wi },
 ]).map((level, i) => ({ ...level, n: i + 1, seed: 7919 * (i + 1) + 104729 }));
 
 export const MODES = [

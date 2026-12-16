@@ -89,6 +89,23 @@ export function paintPostcard(ctx, world, t) {
   }
   ctx.globalAlpha = 1;
 
+  // A far ridge, then the near hill, so the postcard has depth even
+  // where no prop happens to stand. Both ridges are fixed silhouettes,
+  // identical on the honest card and the lying twin.
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = world.hill;
+  ctx.beginPath();
+  ctx.moveTo(0, 330);
+  for (let x = 0; x <= PANEL_W; x += 40) {
+    ctx.lineTo(x, 286 + 30 * Math.sin(x / 120 + 4.1) + 10 * Math.sin(x / 53));
+  }
+  ctx.lineTo(PANEL_W, PANEL_H);
+  ctx.lineTo(0, PANEL_H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
   ctx.fillStyle = world.hill;
   ctx.beginPath();
   ctx.moveTo(0, 348);
@@ -99,6 +116,27 @@ export function paintPostcard(ctx, world, t) {
   ctx.lineTo(0, PANEL_H);
   ctx.closePath();
   ctx.fill();
+
+  // Tiny fixed silhouettes along the hill line — pines and rooftops with
+  // one lit window each — seeded by index so both panels match exactly.
+  for (let i = 0; i < 11; i++) {
+    const x = 26 + i * 52 + ((i * 37) % 19);
+    const y = 322 + 24 * Math.sin(x / 95 + 1.2) + 11 * Math.sin(x / 41);
+    ctx.save();
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = world.ground;
+    if (i % 2 === 0) {
+      tri(ctx, x - 11, y + 8, x + 11, y + 8, x, y - 24, world.ground);
+      tri(ctx, x - 8, y - 4, x + 8, y - 4, x, y - 34, world.ground);
+    } else {
+      ctx.fillRect(x - 13, y - 12, 26, 20);
+      tri(ctx, x - 16, y - 12, x + 16, y - 12, x, y - 28, world.ground);
+      ctx.fillStyle = world.accent;
+      ctx.globalAlpha = 0.65 + 0.3 * Math.sin(t * 2 + i * 1.7);
+      ctx.fillRect(x - 3, y - 6, 6, 7);
+    }
+    ctx.restore();
+  }
 
   ctx.fillStyle = world.ground;
   ctx.fillRect(0, 404, PANEL_W, PANEL_H - 404);
@@ -153,12 +191,15 @@ export function paintProp(ctx, prop, t) {
       break;
     }
     case 'moon': {
+      // A proper crescent: outer arc one way, inner arc back the other.
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
-      ctx.arc(r * 0.42, -r * 0.28, r * 0.66, 0, Math.PI * 2, true);
+      ctx.arc(0, 0, r * 0.82, Math.PI * 0.32, Math.PI * 1.68, false);
+      ctx.quadraticCurveTo(r * 0.55, 0, Math.cos(Math.PI * 0.32) * r * 0.82, Math.sin(Math.PI * 0.32) * r * 0.82);
+      ctx.closePath();
       ctx.fillStyle = P;
-      ctx.fill('evenodd');
-      circle(ctx, r * 0.55, r * 0.45, r * 0.14, A);
+      ctx.fill();
+      circle(ctx, r * 0.62, r * 0.52, r * 0.15, A);
+      circle(ctx, r * 0.38, -r * 0.62, r * 0.1, A);
       break;
     }
     case 'cloud': {

@@ -309,8 +309,15 @@ function drawHud(t) {
   }
 
   text(`Score ${state.score}`, 1244, 34, 26, '#f4ead5', 'right', '800');
-  text(state.combo > 1 ? `Combo x${state.combo}  (+${Math.min(state.combo - 1, 8) * 25} a find)` : 'Chain finds for combo bonus',
+  const attempts = foundCount() + state.mistakes;
+  const accuracy = attempts ? Math.round((foundCount() / attempts) * 100) : 100;
+  text(state.combo > 1 ? `Combo x${state.combo}  (+${Math.min(state.combo - 1, 8) * 25} a find) · accuracy ${accuracy}%`
+    : `Chain finds for combo bonus · accuracy ${accuracy}%`,
     1244, 66, 16, state.combo > 1 ? '#ffb454' : '#a8b2d1', 'right');
+  // Campaign progress in words: which postcard, and stars banked so far.
+  const banked = Object.values(state.save.stars).reduce((a, b) => a + b, 0);
+  text(`postcard ${level.n} of ${LEVELS.length} · ★ ${banked} of ${LEVELS.length * 3} banked`,
+    36, 124, 15, '#7e8ab0');
 
   // The lamp-oil timer bar.
   const barX = 880; const barY = 88; const barW = 364;
@@ -410,8 +417,11 @@ function drawTitle(t) {
     ctx.save();
     roundRect(ctx, x, y, 278, 148, 14);
     ctx.clip();
-    ctx.translate(x, y);
-    ctx.scale(278 / PANEL_W, 148 / PANEL_H);
+    // Uniform scale, centred crop: the miniature keeps the postcard's
+    // proportions instead of squashing every prop flat.
+    const miniScale = 278 / PANEL_W;
+    ctx.translate(x, y - (PANEL_H * miniScale - 148) / 2);
+    ctx.scale(miniScale, miniScale);
     paintPostcard(ctx, world, t);
     for (const prop of mini.honest.slice().sort((a, b) => a.y - b.y)) paintProp(ctx, prop, t);
     ctx.restore();
@@ -593,9 +603,10 @@ function applyShotParam() {
     state.screen = 'title';
     state.save.stars = { 1: 3, 2: 2, 3: 3, 5: 2 };
   } else if (shot === 'cover') {
-    startRound(1, 'campaign');
+    startRound(5, 'campaign');
     state.score = 475; state.combo = 3; state.bestCombo = 3;
     state.timeLeft = 96;
+    state.save.stars = { 1: 3, 2: 2, 3: 3, 4: 2, 5: 3 };
     state.scene.diffs.slice(0, 3).forEach((d) => { d.found = true; });
     const last = state.scene.diffs[2];
     const kind = DIFF_KINDS.find((d) => d.id === last.kind);
